@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crear mi currículum</title>
+  <style>
+    :root {
+      --azul: #183b56;
+      --azul-claro: #eaf2f7;
+      --gris: #667085;
+      --borde: #d9e1e8;
+      --fondo: #f3f6f8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #243342;
+      background: var(--fondo);
+    }
+
+    header {
+      padding: 22px 28px;
+      color: white;
+      background: var(--azul);
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+
+    header p {
+      margin: 0;
+      color: #d8e5ed;
+      font-size: 14px;
+    }
+
+    .contenedor {
+      display: grid;
+      grid-template-columns: minmax(300px, 420px) minmax(360px, 800px);
+      gap: 24px;
+      align-items: start;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .panel, .vista {
+      background: white;
+      border: 1px solid var(--borde);
+      border-radius: 12px;
+      box-shadow: 0 4px 14px #1b344410;
+    }
+
+    .panel {
+      padding: 22px;
+    }
+
+    .panel h2 {
+      margin: 0 0 18px;
+      color: var(--azul);
+      font-size: 20px;
+    }
+
+    .campo {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--borde);
+      border-radius: 7px;
+      color: #243342;
+      background: white;
+      font: inherit;
+      font-size: 14px;
+    }
+
+    textarea {
+      min-height: 94px;
+      resize: vertical;
+    }
+
+    input:focus, textarea:focus {
+      outline: 2px solid #98bed4;
+      border-color: #6895af;
+    }
+
+    .ayuda {
+      margin: 5px 0 0;
+      color: var(--gris);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .acciones {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 7px;
+      padding: 11px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .boton-pdf {
+      flex: 1;
+      color: white;
+      background: var(--azul);
+    }
+
+    .boton-pdf:hover { background: #245574; }
+
+    .boton-secundario {
+      color: var(--azul);
+      background: var(--azul-claro);
+    }
+
+    .vista {
+      overflow: hidden;
+      min-height: 800px;
+    }
+
+    .cv {
+      min-height: 800px;
+      background: white;
+    }
+
+    .cv-encabezado {
+      display: flex;
+      gap: 22px;
+      align-items: center;
+      padding: 36px 40px 30px;
+      color: white;
+      background: var(--azul);
+    }
+
+    .foto-marco {
+      flex: 0 0 112px;
+      width: 112px;
+      height: 112px;
+      overflow: hidden;
+      border: 3px solid #ffffffaa;
+      border-radius: 50%;
+      background: #ffffff22;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .foto-marco img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .iniciales {
+      color: white;
+      font-size: 31px;
+      font-weight: 700;
+    }
+
+    .cv-nombre {
+      margin: 0 0 7px;
+      font-size: 32px;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+
+    .cv-titulo {
+      margin: 0;
+      color: #d8e5ed;
+      font-size: 17px;
+    }
+
+    .cv-contenido {
+      display: grid;
+      grid-template-columns: 1fr 245px;
+      gap: 34px;
+      padding: 32px 40px 40px;
+    }
+
+    .seccion {
+      margin-bottom: 25px;
+      break-inside: avoid;
+    }
+
+    .seccion h2 {
+      margin: 0 0 12px;
+      padding-bottom: 7px;
+      border-bottom: 2px solid #dce7ee;
+      color: var(--azul);
+      font-size: 15px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .texto-seccion {
+      margin: 0;
+      color: #384957;
+      font-size: 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .lista-lineas {
+      margin: 0;
+      padding-left: 18px;
+      color: #384957;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .lista-lineas li {
+      margin-bottom: 8px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .contacto-item {
+      margin: 0 0 9px;
+      color: #384957;
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .etiquetas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .etiqueta {
+      padding: 6px 9px;
+      border-radius: 20px;
+      color: var(--azul);
+      background: var(--azul-claro);
+      font-size: 12px;
+    }
+
+    .vacio {
+      color: #98a4ae;
+      font-style: italic;
+    }
+
+    @media (max-width: 850px) {
+      .contenedor {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+
+      .vista { min-height: 0; }
+      .cv { min-height: 700px; }
+    }
+
+    @media (max-width: 560px) {
+      .cv-encabezado {
+        gap: 14px;
+        padding: 25px 22px;
+      }
+
+      .foto-marco {
+        flex-basis: 82px;
+        width: 82px;
+        height: 82px;
+      }
+
+      .cv-nombre { font-size: 25px; }
+
+      .cv-contenido {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 24px 22px;
+      }
+
+      header { padding: 18px; }
+      .acciones { flex-direction: column; }
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+
+      body {
+        background: white;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      header, .panel { display: none !important; }
+
+      .contenedor {
+        display: block;
+        padding: 0;
+      }
+
+      .vista {
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: visible;
+      }
+
+      .cv {
+        min-height: 0;
+        width: 100%;
+      }
+
+      .cv-encabezado {
+        padding: 24px;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+
+      .cv-contenido {
+        padding: 24px;
+        grid-template-columns: 1fr 220px;
+        gap: 24px;
+      }
+
+      .seccion, li {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Mi currículum</h1>
+    <p>Completá tus datos y descargalo en PDF cuando esté listo.</p>
+  </header>
+
+  <main class="contenedor">
+    <section class="panel" aria-label="Formulario del currículum">
+      <h2>Completá tus datos</h2>
+
+      <div class="campo">
+        <label for="nombre">Nombre y apellido</label>
+        <input id="nombre" type="text" placeholder="Ej.: María Pérez">
+      </div>
+
+      <div class="campo">
+        <label for="titulo">Puesto o profesión</label>
+        <input id="titulo" type="text" placeholder="Ej.: Administrativa">
+      </div>
+
+      <div class="campo">
+        <label for="foto">Foto (opcional)</label>
+        <input id="foto" type="file" accept="image/*">
+        <p class="ayuda">Podés dejar este campo vacío si preferís un currículum sin foto.</p>
+      </div>
+
+      <div class="campo">
+        <label for="email">Correo electrónico</label>
+        <input id="email" type="email" placeholder="nombre@correo.com">
+      </div>
+
+      <div class="campo">
+        <label for="telefono">Teléfono</label>
+        <input id="telefono" type="tel" placeholder="Ej.: 11 1234-5678">
+      </div>
+
+      <div class="campo">
+        <label for="ubicacion">Ciudad o ubicación</label>
+        <input id="ubicacion" type="text" placeholder="Ej.: Buenos Aires, Argentina">
+      </div>
+
+      <div class="campo">
+        <label for="perfil">Perfil profesional</label>
+        <textarea id="perfil" placeholder="Contá brevemente quién sos y qué experiencia tenés."></textarea>
+      </div>
+
+      <div class="campo">
+        <label for="experiencia">Experiencia laboral</label>
+        <textarea id="experiencia" placeholder="Una experiencia por línea. Ej.:&#10;2022–2025 | Administrativa, Empresa ABC&#10;2019–2022 | Atención al cliente, Tienda XYZ"></textarea>
+        <p class="ayuda">Escribí cada trabajo en una línea. Podés incluir fechas, puesto y empresa.</p>
+      </div>
+
+      <div class="campo">
+        <label for="educacion">Educación</label>
+        <textarea id="educacion" placeholder="Una formación por línea. Ej.:&#10;2020 | Secundario completo, Escuela ABC&#10;2023 | Curso de Excel, Instituto XYZ"></textarea>
+      </div>
+
+      <div class="campo">
+        <label for="habilidades">Habilidades</label>
+        <input id="habilidades" type="text" placeholder="Atención al cliente, Excel, organización">
+        <p class="ayuda">Separá cada habilidad con una coma.</p>
+      </div>
+
+      <div class="campo">
+        <label for="idiomas">Idiomas</label>
+        <input id="idiomas" type="text" placeholder="Español nativo, Inglés intermedio">
+      </div>
+
+      <div class="acciones">
+        <button class="boton-pdf" type="button" onclick="window.print()">Descargar PDF</button>
+        <button class="boton-secundario" type="button" id="quitarFoto">Quitar foto</button>
+      </div>
+      <p class="ayuda">Al imprimir, seleccioná “Guardar como PDF” como destino.</p>
+    </section>
+
+    <section class="vista" aria-label="Vista previa del currículum">
+      <article class="cv">
+        <div class="cv-encabezado">
+          <div class="foto-marco">
+            <img id="fotoVista" alt="Foto del currículum" hidden>
+            <span class="iniciales" id="iniciales">CV</span>
+          </div>
+          <div>
+            <h1 class="cv-nombre" id="vistaNombre">Tu nombre y apellido</h1>
+            <p class="cv-titulo" id="vistaTitulo">Puesto o profesión</p>
+          </div>
+        </div>
+
+        <div class="cv-contenido">
+          <div>
+            <section class="seccion" id="seccionPerfil">
+              <h2>Perfil profesional</h2>
+              <p class="texto-seccion" id="vistaPerfil"></p>
+            </section>
+
+            <section class="seccion" id="seccionExperiencia">
+              <h2>Experiencia laboral</h2>
+              <ul class="lista-lineas" id="vistaExperiencia"></ul>
+            </section>
+
+            <section class="seccion" id="seccionEducacion">
+              <h2>Educación</h2>
+              <ul class="lista-lineas" id="vistaEducacion"></ul>
+            </section>
+          </div>
+
+          <aside>
+            <section class="seccion" id="seccionContacto">
+              <h2>Contacto</h2>
+              <div id="vistaContacto"></div>
+            </section>
+
+            <section class="seccion" id="seccionHabilidades">
+              <h2>Habilidades</h2>
+              <div class="etiquetas" id="vistaHabilidades"></div>
+            </section>
+
+            <section class="seccion" id="seccionIdiomas">
+              <h2>Idiomas</h2>
+              <p class="texto-seccion" id="vistaIdiomas"></p>
+            </section>
+          </aside>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const campos = [
+      "nombre", "titulo", "email", "telefono",
+      "ubicacion", "perfil", "experiencia",
+      "educacion", "habilidades", "idiomas"
+    ];
+
+    function valor(id) {
+      return document.getElementById(id).value.trim();
+    }
+
+    function mostrarLineas(texto, contenedorId, seccionId) {
+      const contenedor = document.getElementById(contenedorId);
+      const seccion = document.getElementById(seccionId);
+      contenedor.replaceChildren();
+
+      const lineas = texto.split("\\n").map(linea => linea.trim()).filter(Boolean);
+      seccion.hidden = lineas.length === 0;
+
+      lineas.forEach(linea => {
+        const li = document.createElement("li");
+        li.textContent = linea;
+        contenedor.appendChild(li);
+      });
+    }
+
+    function actualizarVista() {
+      const nombre = valor("nombre");
+      const titulo = valor("titulo");
+      const perfil = valor("perfil");
+      const email = valor("email");
+      const telefono = valor("telefono");
+      const ubicacion = valor("ubicacion");
+      const idiomas = valor("idiomas");
+
+      document.getElementById("vistaNombre").textContent =
+        nombre || "Tu nombre y apellido";
+      document.getElementById("vistaTitulo").textContent =
+        titulo || "Puesto o profesión";
+
+      const perfilVista = document.getElementById("vistaPerfil");
+      perfilVista.textContent = perfil;
+      document.getElementById("seccionPerfil").hidden = !perfil;
+
+      mostrarLineas(valor("experiencia"), "vistaExperiencia", "seccionExperiencia");
+      mostrarLineas(valor("educacion"), "vistaEducacion", "seccionEducacion");
+
+      const iniciales = nombre
+        ? nombre.split(/\\s+/).slice(0, 2).map(p => p[0]).join("").toUpperCase()
+        : "CV";
+      document.getElementById("iniciales").textContent = iniciales;
+
+      const contacto = document.getElementById("vistaContacto");
+      contacto.replaceChildren();
+
+      [
+        ["Correo", email],
+        ["Teléfono", telefono],
+        ["Ubicación", ubicacion]
+      ].filter(([, texto]) => texto).forEach(([etiqueta, texto]) => {
+        const p = document.createElement("p");
+        p.className = "contacto-item";
+        p.textContent = etiqueta + ": " + texto;
+        contacto.appendChild(p);
+      });
+
+      document.getElementById("seccionContacto").hidden = contacto.children.length === 0;
+
+      const habilidades = document.getElementById("vistaHabilidades");
+      habilidades.replaceChildren();
+      const listaHabilidades = valor("habilidades")
+        .split(",").map(item => item.trim()).filter(Boolean);
+
+      listaHabilidades.forEach(habilidad => {
+        const span = document.createElement("span");
+        span.className = "etiqueta";
+        span.textContent = habilidad;
+        habilidades.appendChild(span);
+      });
+      document.getElementById("seccionHabilidades").hidden = listaHabilidades.length === 0;
+
+      document.getElementById("vistaIdiomas").textContent = idiomas;
+      document.getElementById("seccionIdiomas").hidden = !idiomas;
+    }
+
+    campos.forEach(id => {
+      document.getElementById(id).addEventListener("input", actualizarVista);
+    });
+
+    document.getElementById("foto").addEventListener("change", event => {
+      const archivo = event.target.files[0];
+      if (!archivo) return;
+
+      if (!archivo.type.startsWith("image/")) {
+        alert("Elegí un archivo de imagen.");
+        event.target.value = "";
+        return;
+      }
+
+      const lector = new FileReader();
+      lector.onload = () => {
+        const imagen = document.getElementById("fotoVista");
+        imagen.src = lector.result;
+        imagen.hidden = false;
+        document.getElementById("iniciales").hidden = true;
+      };
+      lector.readAsDataURL(archivo);
+    });
+
+    document.getElementById("quitarFoto").addEventListener("click", () => {
+      document.getElementById("foto").value = "";
+      const imagen = document.getElementById("fotoVista");
+      imagen.removeAttribute("src");
+      imagen.hidden = true;
+      document.getElementById("iniciales").hidden = false;
+    });
+
+    actualizarVista();
+  </script>
+</body>
+</html>
