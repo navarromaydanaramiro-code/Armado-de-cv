@@ -505,8 +505,16 @@
     function formatearFecha(fecha) {
       if (!fecha) return "";
 
-      const [anio, mes, dia] = fecha.split("-");
-      return `\({dia}/\){mes}/${anio}`;
+      const partes = fecha.split("-");
+      if (partes.length !== 3) return "";
+
+      const anio = partes[0];
+      const mes = partes[1];
+      const dia = partes[2];
+
+      return dia.padStart(2, "0") + "/" +
+             mes.padStart(2, "0") + "/" +
+             anio;
     }
 
     function mostrarLineas(texto, contenedorId, seccionId) {
