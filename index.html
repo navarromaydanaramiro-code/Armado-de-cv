@@ -55,9 +55,7 @@
       box-shadow: 0 4px 14px #1b344410;
     }
 
-    .panel {
-      padding: 22px;
-    }
+    .panel { padding: 22px; }
 
     .panel h2 {
       margin: 0 0 18px;
@@ -65,9 +63,7 @@
       font-size: 20px;
     }
 
-    .campo {
-      margin-bottom: 14px;
-    }
+    .campo { margin-bottom: 14px; }
 
     label {
       display: block;
@@ -132,6 +128,10 @@
       background: var(--azul-claro);
     }
 
+    .boton-quitar-foto {
+      margin-top: 8px;
+    }
+
     .vista {
       overflow: hidden;
       min-height: 800px;
@@ -159,21 +159,12 @@
       border: 3px solid #ffffffaa;
       border-radius: 50%;
       background: #ffffff22;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
     .foto-marco img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-    }
-
-    .iniciales {
-      color: white;
-      font-size: 31px;
-      font-weight: 700;
     }
 
     .cv-nombre {
@@ -256,11 +247,6 @@
       font-size: 12px;
     }
 
-    .vacio {
-      color: #98a4ae;
-      font-style: italic;
-    }
-
     @media (max-width: 850px) {
       .contenedor {
         grid-template-columns: 1fr;
@@ -338,9 +324,7 @@
         gap: 24px;
       }
 
-      .seccion, li {
-        break-inside: avoid;
-      }
+      .seccion, li { break-inside: avoid; }
     }
   </style>
 </head>
@@ -367,7 +351,21 @@
       <div class="campo">
         <label for="foto">Foto (opcional)</label>
         <input id="foto" type="file" accept="image/*">
-        <p class="ayuda">Podés dejar este campo vacío si preferís un currículum sin foto.</p>
+        <button class="boton-secundario boton-quitar-foto" type="button" id="quitarFoto" hidden>
+          Quitar foto
+        </button>
+        <p class="ayuda">Podés agregar una foto o dejar el currículum sin foto.</p>
+      </div>
+
+      <div class="campo">
+        <label for="fechaNacimiento">Fecha de nacimiento</label>
+        <input id="fechaNacimiento" type="date">
+        <p class="ayuda">La edad se calcula automáticamente.</p>
+      </div>
+
+      <div class="campo">
+        <label for="dniCuil">DNI o CUIL</label>
+        <input id="dniCuil" type="text" placeholder="Ej.: 30.123.456 o 20-30123456-7">
       </div>
 
       <div class="campo">
@@ -414,7 +412,6 @@
 
       <div class="acciones">
         <button class="boton-pdf" type="button" onclick="window.print()">Descargar PDF</button>
-        <button class="boton-secundario" type="button" id="quitarFoto">Quitar foto</button>
       </div>
       <p class="ayuda">Al imprimir, seleccioná “Guardar como PDF” como destino.</p>
     </section>
@@ -422,9 +419,8 @@
     <section class="vista" aria-label="Vista previa del currículum">
       <article class="cv">
         <div class="cv-encabezado">
-          <div class="foto-marco">
-            <img id="fotoVista" alt="Foto del currículum" hidden>
-            <span class="iniciales" id="iniciales">CV</span>
+          <div class="foto-marco" id="marcoFoto" hidden>
+            <img id="fotoVista" alt="Foto del currículum">
           </div>
           <div>
             <h1 class="cv-nombre" id="vistaNombre">Tu nombre y apellido</h1>
@@ -473,13 +469,41 @@
 
   <script>
     const campos = [
-      "nombre", "titulo", "email", "telefono",
-      "ubicacion", "perfil", "experiencia",
-      "educacion", "habilidades", "idiomas"
+      "nombre", "titulo", "fechaNacimiento", "dniCuil",
+      "email", "telefono", "ubicacion", "perfil",
+      "experiencia", "educacion", "habilidades", "idiomas"
     ];
 
     function valor(id) {
       return document.getElementById(id).value.trim();
+    }
+
+    function calcularEdad(fecha) {
+      if (!fecha) return "";
+
+      const nacimiento = new Date(fecha + "T00:00:00");
+      const hoy = new Date();
+
+      if (Number.isNaN(nacimiento.getTime()) || nacimiento > hoy) {
+        return "";
+      }
+
+      let edad = hoy.getFullYear() - nacimiento.getFullYear();
+      const aunNoCumplio =
+        hoy.getMonth() < nacimiento.getMonth() ||
+        (hoy.getMonth() === nacimiento.getMonth() &&
+          hoy.getDate() < nacimiento.getDate());
+
+      if (aunNoCumplio) edad--;
+
+      return edad + (edad === 1 ? " año" : " años");
+    }
+
+    function formatearFecha(fecha) {
+      if (!fecha) return "";
+
+      const [anio, mes, dia] = fecha.split("-");
+      return `\({dia}/\){mes}/${anio}`;
     }
 
     function mostrarLineas(texto, contenedorId, seccionId) {
@@ -487,7 +511,7 @@
       const seccion = document.getElementById(seccionId);
       contenedor.replaceChildren();
 
-      const lineas = texto.split("\\n").map(linea => linea.trim()).filter(Boolean);
+      const lineas = texto.split(/\r?\n/).map(linea => linea.trim()).filter(Boolean);
       seccion.hidden = lineas.length === 0;
 
       lineas.forEach(linea => {
@@ -501,6 +525,8 @@
       const nombre = valor("nombre");
       const titulo = valor("titulo");
       const perfil = valor("perfil");
+      const fechaNacimiento = valor("fechaNacimiento");
+      const dniCuil = valor("dniCuil");
       const email = valor("email");
       const telefono = valor("telefono");
       const ubicacion = valor("ubicacion");
@@ -508,41 +534,46 @@
 
       document.getElementById("vistaNombre").textContent =
         nombre || "Tu nombre y apellido";
+
       document.getElementById("vistaTitulo").textContent =
         titulo || "Puesto o profesión";
 
-      const perfilVista = document.getElementById("vistaPerfil");
-      perfilVista.textContent = perfil;
+      document.getElementById("vistaPerfil").textContent = perfil;
       document.getElementById("seccionPerfil").hidden = !perfil;
 
       mostrarLineas(valor("experiencia"), "vistaExperiencia", "seccionExperiencia");
       mostrarLineas(valor("educacion"), "vistaEducacion", "seccionEducacion");
 
-      const iniciales = nombre
-        ? nombre.split(/\\s+/).slice(0, 2).map(p => p[0]).join("").toUpperCase()
-        : "CV";
-      document.getElementById("iniciales").textContent = iniciales;
-
       const contacto = document.getElementById("vistaContacto");
       contacto.replaceChildren();
 
-      [
+      const edad = calcularEdad(fechaNacimiento);
+      const datosContacto = [
+        ["DNI o CUIL", dniCuil],
+        ["Fecha de nacimiento", formatearFecha(fechaNacimiento)],
+        ["Edad", edad],
         ["Correo", email],
         ["Teléfono", telefono],
         ["Ubicación", ubicacion]
-      ].filter(([, texto]) => texto).forEach(([etiqueta, texto]) => {
+      ];
+
+      datosContacto.filter(([, texto]) => texto).forEach(([etiqueta, texto]) => {
         const p = document.createElement("p");
         p.className = "contacto-item";
         p.textContent = etiqueta + ": " + texto;
         contacto.appendChild(p);
       });
 
-      document.getElementById("seccionContacto").hidden = contacto.children.length === 0;
+      document.getElementById("seccionContacto").hidden =
+        contacto.children.length === 0;
 
       const habilidades = document.getElementById("vistaHabilidades");
       habilidades.replaceChildren();
+
       const listaHabilidades = valor("habilidades")
-        .split(",").map(item => item.trim()).filter(Boolean);
+        .split(",")
+        .map(item => item.trim())
+        .filter(Boolean);
 
       listaHabilidades.forEach(habilidad => {
         const span = document.createElement("span");
@@ -550,7 +581,9 @@
         span.textContent = habilidad;
         habilidades.appendChild(span);
       });
-      document.getElementById("seccionHabilidades").hidden = listaHabilidades.length === 0;
+
+      document.getElementById("seccionHabilidades").hidden =
+        listaHabilidades.length === 0;
 
       document.getElementById("vistaIdiomas").textContent = idiomas;
       document.getElementById("seccionIdiomas").hidden = !idiomas;
@@ -558,10 +591,12 @@
 
     campos.forEach(id => {
       document.getElementById(id).addEventListener("input", actualizarVista);
+      document.getElementById(id).addEventListener("change", actualizarVista);
     });
 
     document.getElementById("foto").addEventListener("change", event => {
       const archivo = event.target.files[0];
+
       if (!archivo) return;
 
       if (!archivo.type.startsWith("image/")) {
@@ -571,21 +606,24 @@
       }
 
       const lector = new FileReader();
+
       lector.onload = () => {
-        const imagen = document.getElementById("fotoVista");
-        imagen.src = lector.result;
-        imagen.hidden = false;
-        document.getElementById("iniciales").hidden = true;
+        document.getElementById("fotoVista").src = lector.result;
+        document.getElementById("marcoFoto").hidden = false;
+        document.getElementById("quitarFoto").hidden = false;
       };
+
       lector.readAsDataURL(archivo);
     });
 
     document.getElementById("quitarFoto").addEventListener("click", () => {
       document.getElementById("foto").value = "";
+
       const imagen = document.getElementById("fotoVista");
       imagen.removeAttribute("src");
-      imagen.hidden = true;
-      document.getElementById("iniciales").hidden = false;
+
+      document.getElementById("marcoFoto").hidden = true;
+      document.getElementById("quitarFoto").hidden = true;
     });
 
     actualizarVista();
