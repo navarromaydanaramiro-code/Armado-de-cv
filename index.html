@@ -481,18 +481,21 @@
     function calcularEdad(fecha) {
       if (!fecha) return "";
 
-      const nacimiento = new Date(fecha + "T00:00:00");
+      const [anio, mes, dia] = fecha.split("-").map(Number);
+      const nacimiento = new Date(anio, mes - 1, dia);
       const hoy = new Date();
 
-      if (Number.isNaN(nacimiento.getTime()) || nacimiento > hoy) {
+      if (
+        Number.isNaN(nacimiento.getTime()) ||
+        nacimiento > hoy
+      ) {
         return "";
       }
 
-      let edad = hoy.getFullYear() - nacimiento.getFullYear();
+      let edad = hoy.getFullYear() - anio;
       const aunNoCumplio =
-        hoy.getMonth() < nacimiento.getMonth() ||
-        (hoy.getMonth() === nacimiento.getMonth() &&
-          hoy.getDate() < nacimiento.getDate());
+        hoy.getMonth() < mes - 1 ||
+        (hoy.getMonth() === mes - 1 && hoy.getDate() < dia);
 
       if (aunNoCumplio) edad--;
 
@@ -511,7 +514,11 @@
       const seccion = document.getElementById(seccionId);
       contenedor.replaceChildren();
 
-      const lineas = texto.split(/\r?\n/).map(linea => linea.trim()).filter(Boolean);
+      const lineas = texto
+        .split(/\r?\n/)
+        .map(linea => linea.trim())
+        .filter(Boolean);
+
       seccion.hidden = lineas.length === 0;
 
       lineas.forEach(linea => {
@@ -548,21 +555,27 @@
       contacto.replaceChildren();
 
       const edad = calcularEdad(fechaNacimiento);
+      const fechaFormateada = formatearFecha(fechaNacimiento);
+      const fechaYEdad = fechaFormateada
+        ? fechaFormateada + (edad ? " (" + edad + ")" : "")
+        : "";
+
       const datosContacto = [
         ["DNI o CUIL", dniCuil],
-        ["Fecha de nacimiento", formatearFecha(fechaNacimiento)],
-        ["Edad", edad],
+        ["Fecha de nacimiento", fechaYEdad],
         ["Correo", email],
         ["Teléfono", telefono],
         ["Ubicación", ubicacion]
       ];
 
-      datosContacto.filter(([, texto]) => texto).forEach(([etiqueta, texto]) => {
-        const p = document.createElement("p");
-        p.className = "contacto-item";
-        p.textContent = etiqueta + ": " + texto;
-        contacto.appendChild(p);
-      });
+      datosContacto
+        .filter(([, texto]) => texto)
+        .forEach(([etiqueta, texto]) => {
+          const p = document.createElement("p");
+          p.className = "contacto-item";
+          p.textContent = etiqueta + ": " + texto;
+          contacto.appendChild(p);
+        });
 
       document.getElementById("seccionContacto").hidden =
         contacto.children.length === 0;
@@ -596,7 +609,6 @@
 
     document.getElementById("foto").addEventListener("change", event => {
       const archivo = event.target.files[0];
-
       if (!archivo) return;
 
       if (!archivo.type.startsWith("image/")) {
