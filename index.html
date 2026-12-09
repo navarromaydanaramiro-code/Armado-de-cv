@@ -379,6 +379,11 @@
       </div>
 
       <div class="campo">
+        <label for="domicilio">Domicilio</label>
+        <input id="domicilio" type="text" placeholder="Ej.: Av. San Martín 1234, piso 2">
+      </div>
+
+      <div class="campo">
         <label for="ubicacion">Ciudad o ubicación</label>
         <input id="ubicacion" type="text" placeholder="Ej.: Buenos Aires, Argentina">
       </div>
@@ -470,7 +475,7 @@
   <script>
     const campos = [
       "nombre", "titulo", "fechaNacimiento", "dniCuil",
-      "email", "telefono", "ubicacion", "perfil",
+      "email", "telefono", "domicilio", "ubicacion", "perfil",
       "experiencia", "educacion", "habilidades", "idiomas"
     ];
 
@@ -544,6 +549,7 @@
       const dniCuil = valor("dniCuil");
       const email = valor("email");
       const telefono = valor("telefono");
+      const domicilio = valor("domicilio");
       const ubicacion = valor("ubicacion");
       const idiomas = valor("idiomas");
 
@@ -573,6 +579,7 @@
         ["Fecha de nacimiento", fechaYEdad],
         ["Correo", email],
         ["Teléfono", telefono],
+        ["Domicilio", domicilio],
         ["Ubicación", ubicacion]
       ];
 
@@ -638,10 +645,7 @@
 
     document.getElementById("quitarFoto").addEventListener("click", () => {
       document.getElementById("foto").value = "";
-
-      const imagen = document.getElementById("fotoVista");
-      imagen.removeAttribute("src");
-
+      document.getElementById("fotoVista").src = "";
       document.getElementById("marcoFoto").hidden = true;
       document.getElementById("quitarFoto").hidden = true;
     });
