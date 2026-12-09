@@ -100,13 +100,6 @@
       line-height: 1.4;
     }
 
-    .estado-lectura {
-      margin: 10px 0 0;
-      color: var(--azul);
-      font-size: 13px;
-      line-height: 1.4;
-    }
-
     .acciones {
       display: flex;
       gap: 10px;
@@ -346,19 +339,6 @@
       <h2>Completá tus datos</h2>
 
       <div class="campo">
-        <label for="archivoCv">Cargar currículum existente</label>
-        <input id="archivoCv" type="file" accept=".pdf,.docx,.txt">
-        <p class="ayuda">Formatos admitidos: PDF, DOCX y TXT. Los datos detectados se copian al formulario para que puedas modificarlos.</p>
-        <p class="estado-lectura" id="estadoLectura" aria-live="polite"></p>
-      </div>
-
-      <div class="campo" id="campoTextoExtraido" hidden>
-        <label for="textoExtraido">Texto leído del archivo</label>
-        <textarea id="textoExtraido" readonly></textarea>
-        <p class="ayuda">Usalo como referencia para comprobar los datos que se completaron automáticamente.</p>
-      </div>
-
-      <div class="campo">
         <label for="nombre">Nombre y apellido</label>
         <input id="nombre" type="text" placeholder="Ej.: María Pérez">
       </div>
@@ -492,16 +472,7 @@
     </section>
   </main>
 
-  <!-- Librerías necesarias para leer archivos PDF y DOCX -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js"></script>
-
   <script>
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    }
-
     const campos = [
       "nombre", "titulo", "fechaNacimiento", "dniCuil",
       "email", "telefono", "domicilio", "ubicacion", "perfil",
@@ -519,7 +490,10 @@
       const nacimiento = new Date(anio, mes - 1, dia);
       const hoy = new Date();
 
-      if (Number.isNaN(nacimiento.getTime()) || nacimiento > hoy) {
+      if (
+        Number.isNaN(nacimiento.getTime()) ||
+        nacimiento > hoy
+      ) {
         return "";
       }
 
@@ -642,275 +616,6 @@
       document.getElementById("vistaIdiomas").textContent = idiomas;
       document.getElementById("seccionIdiomas").hidden = !idiomas;
     }
-
-    function normalizar(texto) {
-      return texto
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
-
-    function identificarSeccion(linea) {
-      const texto = normalizar(linea)
-        .replace(/[:\-–—]+$/g, "")
-        .trim();
-
-      if (texto.length > 45) return null;
-
-      if (/^(perfil|perfil profesional|sobre mi|resumen|objetivo profesional|presentacion)$/.test(texto)) {
-        return "perfil";
-      }
-
-      if (/^(experiencia|experiencia laboral|experiencia profesional|trayectoria laboral|historial laboral)$/.test(texto)) {
-        return "experiencia";
-      }
-
-      if (/^(educacion|formacion|formacion academica|estudios|estudios realizados|capacitacion|capacitaciones)$/.test(texto)) {
-        return "educacion";
-      }
-
-      if (/^(habilidades|competencias|aptitudes|conocimientos|habilidades y competencias)$/.test(texto)) {
-        return "habilidades";
-      }
-
-      if (/^(idiomas|lenguas|idiomas y lenguas)$/.test(texto)) {
-        return "idiomas";
-      }
-
-      return null;
-    }
-
-    function extraerSecciones(texto) {
-      const secciones = {
-        perfil: [],
-        experiencia: [],
-        educacion: [],
-        habilidades: [],
-        idiomas: []
-      };
-
-      let seccionActual = null;
-
-      texto.split(/\r?\n/).forEach(lineaOriginal => {
-        const linea = lineaOriginal.trim();
-        if (!linea) return;
-
-        const seccionDetectada = identificarSeccion(linea);
-        if (seccionDetectada) {
-          seccionActual = seccionDetectada;
-          return;
-        }
-
-        if (seccionActual) {
-          secciones[seccionActual].push(linea);
-        }
-      });
-
-      return secciones;
-    }
-
-    function obtenerValorEtiquetado(texto, etiquetas) {
-      const lineas = texto.split(/\r?\n/);
-
-      for (const linea of lineas) {
-        const separador = linea.match(/^([^:：]+)[:：]\s*(.+)$/);
-        if (!separador) continue;
-
-        const etiqueta = normalizar(separador[1]);
-        if (etiquetas.some(item => etiqueta.includes(item))) {
-          return separador[2].trim();
-        }
-      }
-
-      return "";
-    }
-
-    function convertirFechaAInput(fecha) {
-      const texto = fecha.trim();
-
-      let match = texto.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
-      if (match) {
-        const dia = match[1].padStart(2, "0");
-        const mes = match[2].padStart(2, "0");
-        return `\({match[3]}-\){mes}-${dia}`;
-      }
-
-      match = texto.match(/\b(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})\b/);
-      if (match) {
-        const mes = match[2].padStart(2, "0");
-        const dia = match[3].padStart(2, "0");
-        return `\({match[1]}-\){mes}-${dia}`;
-      }
-
-      return "";
-    }
-
-    function completarCampo(id, contenido) {
-      const limpio = (contenido || "").trim();
-      if (!limpio) return;
-
-      document.getElementById(id).value = limpio;
-    }
-
-    function completarFormulario(texto) {
-      const lineas = texto
-        .split(/\r?\n/)
-        .map(linea => linea.trim())
-        .filter(Boolean);
-
-      const email = texto.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
-      if (email) completarCampo("email", email[0]);
-
-      const telefonoEtiquetado = obtenerValorEtiquetado(texto, [
-        "telefono", "celular", "movil", "contacto"
-      ]);
-
-      const telefono = texto.match(/(?:\+?\d[\d\s().-]{7,}\d)/);
-      if (telefonoEtiquetado) {
-        completarCampo("telefono", telefonoEtiquetado);
-      } else if (telefono) {
-        completarCampo("telefono", telefono[0].trim());
-      }
-
-      const dniCuil = obtenerValorEtiquetado(texto, [
-        "dni", "cuil", "documento"
-      ]);
-      if (dniCuil) completarCampo("dniCuil", dniCuil);
-
-      const domicilio = obtenerValorEtiquetado(texto, [
-        "domicilio", "direccion", "dirección", "calle"
-      ]);
-      if (domicilio) completarCampo("domicilio", domicilio);
-
-      const ubicacion = obtenerValorEtiquetado(texto, [
-        "ubicacion", "localidad", "ciudad", "residencia"
-      ]);
-      if (ubicacion) completarCampo("ubicacion", ubicacion);
-
-      const nacimientoTexto = obtenerValorEtiquetado(texto, [
-        "fecha de nacimiento", "nacimiento"
-      ]);
-      if (nacimientoTexto) {
-        const fecha = convertirFechaAInput(nacimientoTexto);
-        if (fecha) completarCampo("fechaNacimiento", fecha);
-      }
-
-      const secciones = extraerSecciones(texto);
-
-      if (secciones.perfil.length) {
-        completarCampo("perfil", secciones.perfil.join("\n"));
-      }
-
-      if (secciones.experiencia.length) {
-        completarCampo("experiencia", secciones.experiencia.join("\n"));
-      }
-
-      if (secciones.educacion.length) {
-        completarCampo("educacion", secciones.educacion.join("\n"));
-      }
-
-      if (secciones.habilidades.length) {
-        completarCampo("habilidades", secciones.habilidades.join(", "));
-      }
-
-      if (secciones.idiomas.length) {
-        completarCampo("idiomas", secciones.idiomas.join(", "));
-      }
-
-      const lineasParaNombre = lineas.filter(linea => {
-        const normalizada = normalizar(linea);
-        return !linea.includes("@") &&
-          !/^https?:\/\//i.test(linea) &&
-          !/\d{5,}/.test(linea) &&
-          !identificarSeccion(linea) &&
-          !/^(curriculum vitae|curriculum|cv|hoja de vida)$/i.test(normalizada);
-      });
-
-      if (lineasParaNombre.length) {
-        const primera = lineasParaNombre[0];
-        if (primera.length <= 55) completarCampo("nombre", primera);
-
-        if (lineasParaNombre.length > 1) {
-          const segunda = lineasParaNombre[1];
-          const pareceTitulo =
-            segunda.length <= 70 &&
-            !/^(telefono|celular|email|correo|dni|cuil|domicilio|direccion|fecha)/i.test(normalizar(segunda));
-
-          if (pareceTitulo && !identificarSeccion(segunda)) {
-            completarCampo("titulo", segunda);
-          }
-        }
-      }
-
-      actualizarVista();
-    }
-
-    async function leerPDF(archivo) {
-      if (!window.pdfjsLib) {
-        throw new Error("No se pudo cargar el lector de PDF. Revisá tu conexión a internet.");
-      }
-
-      const buffer = await archivo.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
-      const paginas = [];
-
-      for (let numero = 1; numero <= pdf.numPages; numero++) {
-        const pagina = await pdf.getPage(numero);
-        const contenido = await pagina.getTextContent();
-        const textoPagina = contenido.items
-          .map(item => item.str || "")
-          .join(" ");
-        paginas.push(textoPagina);
-      }
-
-      return paginas.join("\n");
-    }
-
-    async function leerDOCX(archivo) {
-      if (!window.mammoth) {
-        throw new Error("No se pudo cargar el lector de DOCX. Revisá tu conexión a internet.");
-      }
-
-      const buffer = await archivo.arrayBuffer();
-      const resultado = await mammoth.extractRawText({ arrayBuffer: buffer });
-      return resultado.value || "";
-    }
-
-    async function leerArchivo(archivo) {
-      const extension = archivo.name.split(".").pop().toLowerCase();
-
-      if (extension === "pdf") return await leerPDF(archivo);
-      if (extension === "docx") return await leerDOCX(archivo);
-      if (extension === "txt") return await archivo.text();
-
-      throw new Error("Ese formato no está admitido. Cargá un PDF, DOCX o TXT.");
-    }
-
-    document.getElementById("archivoCv").addEventListener("change", async event => {
-      const archivo = event.target.files[0];
-      if (!archivo) return;
-
-      const estado = document.getElementById("estadoLectura");
-      estado.textContent = "Leyendo el archivo…";
-
-      try {
-        const texto = (await leerArchivo(archivo)).trim();
-
-        if (!texto) {
-          throw new Error("No encontré texto para leer. Si el PDF es una imagen escaneada, no se puede extraer automáticamente.");
-        }
-
-        document.getElementById("textoExtraido").value = texto;
-        document.getElementById("campoTextoExtraido").hidden = false;
-
-        completarFormulario(texto);
-        estado.textContent = "Lectura terminada. Revisá los campos y corregí lo que haga falta.";
-      } catch (error) {
-        estado.textContent = error.message || "No se pudo leer el archivo.";
-      }
-    });
 
     campos.forEach(id => {
       document.getElementById(id).addEventListener("input", actualizarVista);
