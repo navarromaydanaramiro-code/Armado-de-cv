@@ -100,8 +100,17 @@
       line-height: 1.4;
     }
 
+    .estado-guardado {
+      min-height: 18px;
+      margin: 8px 0 0;
+      color: var(--azul);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
     .acciones {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
       margin-top: 18px;
     }
@@ -444,9 +453,13 @@
       </div>
 
       <div class="acciones">
+        <button class="boton-secundario" type="button" id="botonGuardar">Guardar datos</button>
+        <button class="boton-secundario" type="button" id="botonBorrar">Borrar datos guardados</button>
         <button class="boton-pdf" type="button" id="botonPDF">Descargar PDF</button>
       </div>
-      <p class="ayuda">En la ventana de impresión, elegí “Guardar como PDF” como destino.</p>
+
+      <p class="estado-guardado" id="estadoGuardado" aria-live="polite"></p>
+      <p class="ayuda">Los datos se guardan en este navegador y dispositivo. En la ventana de impresión, elegí “Guardar como PDF”.</p>
     </section>
 
     <section class="vista" aria-label="Vista previa del currículum">
@@ -501,14 +514,23 @@
   </main>
 
   <script>
+    const CLAVE_DATOS = "curriculum-datos-v1";
+    const CLAVE_FOTO = "curriculum-foto-v1";
+
     const campos = [
       "nombre", "titulo", "fechaNacimiento", "dniCuil",
       "email", "telefono", "domicilio", "ubicacion", "perfil",
       "experiencia", "educacion", "habilidades", "idiomas"
     ];
 
+    let temporizadorGuardado;
+
     function valor(id) {
       return document.getElementById(id).value.trim();
+    }
+
+    function mostrarEstado(mensaje) {
+      document.getElementById("estadoGuardado").textContent = mensaje;
     }
 
     function calcularEdad(fecha) {
@@ -638,10 +660,123 @@
       document.getElementById("seccionIdiomas").hidden = !idiomas;
     }
 
+    function guardarDatos(mostrarMensaje = true) {
+      const datos = {};
+
+      campos.forEach(id => {
+        datos[id] = document.getElementById(id).value;
+      });
+
+      try {
+        localStorage.setItem(CLAVE_DATOS, JSON.stringify(datos));
+        if (mostrarMensaje) mostrarEstado("Datos guardados en este navegador.");
+        return true;
+      } catch (error) {
+        if (mostrarMensaje) {
+          mostrarEstado("No se pudieron guardar los datos. Revisá el espacio disponible del navegador.");
+        }
+        return false;
+      }
+    }
+
+    function programarGuardadoAutomatico() {
+      clearTimeout(temporizadorGuardado);
+      mostrarEstado("Guardando cambios…");
+
+      temporizadorGuardado = setTimeout(() => {
+        const guardado = guardarDatos(false);
+        if (guardado) {
+          mostrarEstado("Cambios guardados automáticamente.");
+        } else {
+          mostrarEstado("No se pudieron guardar los cambios en este navegador.");
+        }
+      }, 400);
+    }
+
+    function cargarDatosGuardados() {
+      try {
+        const guardados = localStorage.getItem(CLAVE_DATOS);
+
+        if (guardados) {
+          const datos = JSON.parse(guardados);
+
+          campos.forEach(id => {
+            if (typeof datos[id] === "string") {
+              document.getElementById(id).value = datos[id];
+            }
+          });
+
+          mostrarEstado("Se recuperaron los datos guardados anteriormente.");
+        }
+
+        const fotoGuardada = localStorage.getItem(CLAVE_FOTO);
+        if (fotoGuardada) {
+          mostrarFoto(fotoGuardada);
+        }
+      } catch (error) {
+        mostrarEstado("No se pudieron recuperar los datos guardados.");
+      }
+    }
+
+    function mostrarFoto(dataUrl) {
+      document.getElementById("fotoVista").src = dataUrl;
+      document.getElementById("marcoFoto").hidden = false;
+      document.getElementById("quitarFoto").hidden = false;
+    }
+
+    function quitarFoto() {
+      document.getElementById("foto").value = "";
+      document.getElementById("fotoVista").removeAttribute("src");
+      document.getElementById("marcoFoto").hidden = true;
+      document.getElementById("quitarFoto").hidden = true;
+
+      try {
+        localStorage.removeItem(CLAVE_FOTO);
+        mostrarEstado("Foto quitada.");
+      } catch (error) {
+        mostrarEstado("Se quitó la foto de la vista.");
+      }
+    }
+
+    function borrarDatosGuardados() {
+      const confirmar = confirm(
+        "¿Querés borrar los datos y la foto guardados, y limpiar el formulario?"
+      );
+
+      if (!confirmar) return;
+
+      try {
+        localStorage.removeItem(CLAVE_DATOS);
+        localStorage.removeItem(CLAVE_FOTO);
+      } catch (error) {
+        // El formulario se limpia igualmente aunque el navegador bloquee el almacenamiento.
+      }
+
+      campos.forEach(id => {
+        document.getElementById(id).value = "";
+      });
+
+      document.getElementById("foto").value = "";
+      document.getElementById("fotoVista").removeAttribute("src");
+      document.getElementById("marcoFoto").hidden = true;
+      document.getElementById("quitarFoto").hidden = true;
+
+      actualizarVista();
+      mostrarEstado("Se borraron los datos guardados y se limpió el formulario.");
+    }
+
     campos.forEach(id => {
       const campo = document.getElementById(id);
-      campo.addEventListener("input", actualizarVista);
-      campo.addEventListener("change", actualizarVista);
+
+      campo.addEventListener("input", () => {
+        actualizarVista();
+        programarGuardadoAutomatico();
+      });
+
+      campo.addEventListener("change", () => {
+        actualizarVista();
+        programarGuardadoAutomatico();
+      });
     });
 
     document.getElementById("foto").addEventListener("change", event => {
@@ -657,26 +792,39 @@
       const lector = new FileReader();
 
       lector.onload = () => {
-        document.getElementById("fotoVista").src = lector.result;
-        document.getElementById("marcoFoto").hidden = false;
-        document.getElementById("quitarFoto").hidden = false;
+        const dataUrl = lector.result;
+        mostrarFoto(dataUrl);
+
+        try {
+          localStorage.setItem(CLAVE_FOTO, dataUrl);
+          mostrarEstado("Foto y datos guardados en este navegador.");
+        } catch (error) {
+          mostrarEstado("La foto se ve en el currículum, pero el navegador no pudo guardarla. Los demás datos sí se guardan automáticamente.");
+        }
+      };
+
+      lector.onerror = () => {
+        mostrarEstado("No se pudo leer la foto seleccionada.");
       };
 
       lector.readAsDataURL(archivo);
     });
 
-    document.getElementById("quitarFoto").addEventListener("click", () => {
-      document.getElementById("foto").value = "";
-      document.getElementById("fotoVista").removeAttribute("src");
-      document.getElementById("marcoFoto").hidden = true;
-      document.getElementById("quitarFoto").hidden = true;
+    document.getElementById("quitarFoto").addEventListener("click", quitarFoto);
+
+    document.getElementById("botonGuardar").addEventListener("click", () => {
+      guardarDatos(true);
     });
 
+    document.getElementById("botonBorrar").addEventListener("click", borrarDatosGuardados);
+
     document.getElementById("botonPDF").addEventListener("click", () => {
+      guardarDatos(false);
       actualizarVista();
       window.print();
     });
 
+    cargarDatosGuardados();
     actualizarVista();
   </script>
 </body>
