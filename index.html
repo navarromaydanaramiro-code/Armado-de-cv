@@ -128,13 +128,11 @@
       background: var(--azul-claro);
     }
 
-    .boton-quitar-foto {
-      margin-top: 8px;
-    }
+    .boton-quitar-foto { margin-top: 8px; }
 
     .vista {
-      overflow: hidden;
       min-height: 800px;
+      overflow: hidden;
     }
 
     .cv {
@@ -182,7 +180,7 @@
 
     .cv-contenido {
       display: grid;
-      grid-template-columns: 1fr 245px;
+      grid-template-columns: minmax(0, 1fr) 245px;
       gap: 34px;
       padding: 32px 40px 40px;
     }
@@ -190,6 +188,7 @@
     .seccion {
       margin-bottom: 25px;
       break-inside: avoid;
+      page-break-inside: avoid;
     }
 
     .seccion h2 {
@@ -223,6 +222,8 @@
       margin-bottom: 8px;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
 
     .contacto-item {
@@ -281,50 +282,77 @@
       .acciones { flex-direction: column; }
     }
 
-    @media print {
-      @page {
-        size: A4;
-        margin: 12mm;
-      }
+    @page {
+      size: A4;
+      margin: 12mm;
+    }
 
-      body {
-        background: white;
+    @media print {
+      html, body {
+        width: 100%;
+        min-height: 0;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: white !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
 
-      header, .panel { display: none !important; }
+      header, .panel {
+        display: none !important;
+      }
 
       .contenedor {
-        display: block;
-        padding: 0;
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
 
       .vista {
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
-        overflow: visible;
+        display: block !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
       }
 
       .cv {
-        min-height: 0;
-        width: 100%;
+        display: block !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        background: white !important;
       }
 
       .cv-encabezado {
-        padding: 24px;
-        print-color-adjust: exact;
+        display: flex !important;
+        padding: 24px !important;
+        color: white !important;
+        background: var(--azul) !important;
         -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
 
       .cv-contenido {
-        padding: 24px;
-        grid-template-columns: 1fr 220px;
-        gap: 24px;
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 220px !important;
+        gap: 24px !important;
+        padding: 24px !important;
       }
 
-      .seccion, li { break-inside: avoid; }
+      .foto-marco[hidden],
+      .seccion[hidden] {
+        display: none !important;
+      }
+
+      .seccion, li {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
     }
   </style>
 </head>
@@ -416,9 +444,9 @@
       </div>
 
       <div class="acciones">
-        <button class="boton-pdf" type="button" onclick="window.print()">Descargar PDF</button>
+        <button class="boton-pdf" type="button" id="botonPDF">Descargar PDF</button>
       </div>
-      <p class="ayuda">Al imprimir, seleccioná “Guardar como PDF” como destino.</p>
+      <p class="ayuda">En la ventana de impresión, elegí “Guardar como PDF” como destino.</p>
     </section>
 
     <section class="vista" aria-label="Vista previa del currículum">
@@ -490,10 +518,7 @@
       const nacimiento = new Date(anio, mes - 1, dia);
       const hoy = new Date();
 
-      if (
-        Number.isNaN(nacimiento.getTime()) ||
-        nacimiento > hoy
-      ) {
+      if (Number.isNaN(nacimiento.getTime()) || nacimiento > hoy) {
         return "";
       }
 
@@ -513,13 +538,9 @@
       const partes = fecha.split("-");
       if (partes.length !== 3) return "";
 
-      const anio = partes[0];
-      const mes = partes[1];
-      const dia = partes[2];
-
-      return dia.padStart(2, "0") + "/" +
-             mes.padStart(2, "0") + "/" +
-             anio;
+      return partes[2].padStart(2, "0") + "/" +
+             partes[1].padStart(2, "0") + "/" +
+             partes[0];
     }
 
     function mostrarLineas(texto, contenedorId, seccionId) {
@@ -618,8 +639,9 @@
     }
 
     campos.forEach(id => {
-      document.getElementById(id).addEventListener("input", actualizarVista);
-      document.getElementById(id).addEventListener("change", actualizarVista);
+      const campo = document.getElementById(id);
+      campo.addEventListener("input", actualizarVista);
+      campo.addEventListener("change", actualizarVista);
     });
 
     document.getElementById("foto").addEventListener("change", event => {
@@ -645,9 +667,14 @@
 
     document.getElementById("quitarFoto").addEventListener("click", () => {
       document.getElementById("foto").value = "";
-      document.getElementById("fotoVista").src = "";
+      document.getElementById("fotoVista").removeAttribute("src");
       document.getElementById("marcoFoto").hidden = true;
       document.getElementById("quitarFoto").hidden = true;
+    });
+
+    document.getElementById("botonPDF").addEventListener("click", () => {
+      actualizarVista();
+      window.print();
     });
 
     actualizarVista();
